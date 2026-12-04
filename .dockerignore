@@ -1,0 +1,4 @@
+.env
+.demo-key.pem
+model/
+__pycache__/

@@ -1,0 +1,40 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg17
+    environment:
+      POSTGRES_DB: fleet
+      POSTGRES_USER: fleet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleet -d fleet"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build: .
+    env_file: .env
+    environment:
+      EMBEDDING_MODEL_PATH: /model
+    volumes:
+      - ./model:/model:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    build: .
+    command: ["python", "service.py"]
+    env_file: .env
+    environment:
+      EMBEDDING_MODEL_PATH: /model
+    volumes:
+      - ./model:/model:ro
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:

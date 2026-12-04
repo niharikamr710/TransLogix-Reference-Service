@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TransLogix | Fleet intelligence console</title>
+<style>
+:root{color-scheme:dark;--bg:#09121d;--panel:#11202e;--border:#2c4151;--text:#edf6ff;--muted:#afbfcc;--aqua:#71e2cc;--mono:"Cascadia Code",Consolas,monospace}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px "Segoe UI",Arial,sans-serif}header,main{max-width:1480px;margin:auto;padding:0 clamp(16px,4vw,58px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:21px;padding-bottom:19px;border-bottom:1px solid var(--border)}.brand{font-size:20px;font-weight:700;letter-spacing:-.8px}.brand b{background:var(--aqua);color:var(--bg);padding:5px 8px;margin-right:10px;border-radius:4px;font:800 17px var(--mono)}#mode,.mono,code,small,time{font-family:var(--mono)}#mode{color:var(--aqua);font-size:12px}h1{font-size:clamp(30px,4vw,50px);letter-spacing:-2px;margin:27px 0 6px}h2{font-size:20px;letter-spacing:-.4px;margin:0}h3{font-size:13px;color:var(--muted);margin:19px 0 9px}p{line-height:1.55}main{padding-bottom:36px}.sub{color:var(--muted);margin:0 0 24px}.cards,.layout{display:grid;gap:14px}.cards{grid-template-columns:repeat(4,1fr);margin-bottom:16px}.metric,.panel{border:1px solid var(--border);background:var(--panel);border-radius:10px}.metric{padding:16px 19px;border-top:3px solid var(--color)}.metric span{display:block;color:var(--muted);font-size:13px}.metric strong{font:600 34px var(--mono)}.layout{grid-template-columns:minmax(0,1.35fr) minmax(310px,1fr);align-items:start}.panel{padding:19px}.paneltop,.filters,.connection{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.filters{justify-content:flex-start;margin:14px 0}.filters input{flex:1;min-width:130px}input,select,button{border:1px solid #415769;border-radius:5px;background:#0c1823;color:var(--text);padding:8px;font:inherit;font-size:13px}button,select{cursor:pointer}button:hover,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--aqua)}table{border-collapse:collapse;width:100%;text-align:left}.scroll{max-height:548px;overflow:auto}th{position:sticky;top:0;background:#192c3b;z-index:1;color:var(--muted);font-size:12px}td,th{padding:10px 7px;border-bottom:1px solid var(--border);white-space:nowrap}td{font:12px var(--mono)}td button{color:var(--aqua);border:0;background:transparent;font:inherit;padding:5px 0;text-decoration:underline;text-underline-offset:3px}tr.selected{background:#18363e}.critical{color:#ff9b99}.urgent{color:#ffd18b}.routine{color:#83dbc8}.tag{font:12px var(--mono);border:1px solid currentColor;padding:4px 7px;border-radius:4px}.plot{display:flex;gap:5px;height:96px;align-items:flex-end;border-bottom:1px solid #869aa7;background:repeating-linear-gradient(to top,transparent 0 23px,#223747 24px)}.bar{flex:1;background:#58c9b9;min-width:2px}.breach{background:#ff9b99}.caption,small{color:var(--muted);font-size:12px}.box{background:#0b1722;border-left:3px solid #46b7ab;padding:10px 12px;margin:9px 0;overflow-wrap:anywhere}.box p{margin:0 0 4px}.detail{overflow-wrap:anywhere}.connection{justify-content:flex-start}.service{margin-top:16px}.service summary{cursor:pointer;color:var(--muted)}#msg{color:var(--muted)}@media(max-width:880px){.layout{grid-template-columns:1fr}.scroll{max-height:340px}}@media(max-width:560px){.cards{grid-template-columns:1fr 1fr}.metric{padding:12px}.panel{padding:12px}}
+</style>
+<header><div class="brand"><b>TL</b>TransLogix</div><span id="mode">OFFLINE / SYNTHETIC DATA</span></header>
+<main><h1>Fleet intelligence console</h1><p class="sub" id="subtitle"></p>
+<div class="cards" id="cards"></div>
+<div class="layout"><section class="panel"><div class="paneltop"><h2>Investigation queue</h2><small id="count"></small></div>
+<div class="filters"><input id="search" aria-label="Search investigations" placeholder="Search event, vehicle or cargo"><select id="hub" aria-label="Hub"><option value="">All hubs</option></select><select id="priority" aria-label="Priority"><option value="">All priorities</option><option>critical</option><option>urgent</option><option>routine</option><option>queued</option></select></div>
+<div class="scroll"><table><thead><tr><th>Event ID</th><th>Hub</th><th>Cargo</th><th>Priority</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel detail" id="detail" aria-label="Investigation detail"></section></div>
+<details class="panel service"><summary>Live service connection</summary><p class="caption">Open the dashboard on the running API to load your authorized queue.</p><div class="connection"><input id="token" type="password" aria-label="Access token" placeholder="Fleet access token"><button id="live">Load live queue</button><button id="demo">Restore sample data</button></div><p id="msg" role="status"></p></details></main>
+<script>
+const $ = id => document.getElementById(id);
+const hubs = ["BLR","MAA","HYD","BOM","PNQ","DEL"];
+const cities = ["Bengaluru","Chennai","Hyderabad","Mumbai","Pune","Delhi"];
+const cargos = ["pharma","ecommerce","industrial","automobile","consumer"];
+const scenarios = [
+ ["Cargo probe rising on the second leg.","cargo temperature","°C",8, [4,4,5,5,6,6,7,7,8,9,9,10],"critical","Cargo exceeds the shipment maximum.","Review cargo transfer"],
+ ["Traffic is holding us up at the interchange.","ETA over deadline","min",0,[-12,-11,-8,-7,-6,-2,0,2,5,8,11,14],"urgent","Predicted arrival exceeds the committed delivery window.","Review delivery replanning"],
+ ["Engine becomes hot after travelling 50 km.","coolant temperature","°C",110,[82,84,85,88,91,94,98,101,104,108,112,115],"critical","Coolant exceeds the vehicle policy limit.","Review grounding and roadside assistance"],
+ ["Battery warning flashed at departure.","charging voltage","V",null,[13.5,13.6,13.7,13.6,13.8,13.7,13.6,13.8,13.7,13.6,13.7,13.6],"routine","Reported electrical symptom requires technician review.","Request diagnostic history"],
+ ["Motor is getting heated on the uphill section.","coolant temperature","°C",110,[82,83,85,88,90,92,95,96,98,99,101,103],"urgent","Cooling symptom reported. Available samples remain below the configured limit.","Request under-load inspection"],
+ ["Vehicle check completed. Awaiting triage.","","","",[],"queued","",""]
+];
+function makeSample(){
+ const records=[];
+ for(let r=0;r<12;r++) for(let h=0;h<hubs.length;h++){
+  const i=r*6+h, type=(h+r)%6, s=scenarios[type];
+  const id=i===0?"PH-1042":"TX-"+(1042+i);
+  const cargo=type===0?"pharma":type===1?"ecommerce":cargos[(r+h*2)%5];
+  const offset=s[2]==="V"?r%3/10:r%2;
+  const values=s[4].map(v=>Math.round((v+offset)*10)/10);
+  const end=Date.UTC(2026,11,3,12,0)-i*11*60000;
+  const vehicle=hubs[h]+"-"+String(18+i*7).padStart(3,"0");
+  records.push({id,vehicle,hub:hubs[h],cargo,state:type===5?"queued":"complete",end,
+   report:s[0],metric:s[1],unit:s[2],limit:s[3],values,
+   result:type===5?null:{priority:s[5],cargo,findings:[{observation:s[6],refs:["report/"+id, "telemetry/"+vehicle+"/"+new Date(end).toISOString()]}],approval_actions:[s[7]]}});
+ }
+ return records;
+}
+const sample=makeSample(); let data=sample,selected=sample[0].id,version=0;
+function el(parent,tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+hubs.forEach((h,i)=>$("hub").add(new Option(h+" · "+cities[i],h)));
+function inspect(row){
+ const d=$("detail");d.replaceChildren();if(!row){el(d,"h2","No investigation selected");return}
+ const head=el(d,"div","","paneltop");el(head,"h2",row.id);const level=row.result?.priority||row.state;el(head,"span",level,"tag "+level);
+ el(d,"p",row.vehicle+"  /  "+row.hub+"  /  "+(row.result?.cargo||row.cargo||"—"),"mono");
+ if(row.report){el(d,"h3","Driver report");el(d,"div",row.report,"box")}
+ if(row.values?.length){
+  el(d,"h3",row.metric+" · "+row.unit);const chart=el(d,"div","","plot");
+  const min=Math.min(...row.values),max=Math.max(...row.values),base=Math.floor(min-1);
+  row.values.forEach((v,i)=>{const b=el(chart,"div","","bar"+(row.limit!=null && v>row.limit?" breach":""));b.style.height=(100*(v-base)/(max-base+1))+"%";b.title=(11-i)+" min before event · "+v+" "+row.unit});
+  el(d,"p","12 one-minute samples · range "+min+"–"+max+" "+row.unit+" · latest "+row.values.at(-1)+" "+row.unit+(row.limit!=null?" · upper limit "+row.limit+" "+row.unit:""),"caption");
+ }
+ if(row.result){el(d,"h3","Evidence");for(const f of row.result.findings||[]){const b=el(d,"div","","box");el(b,"p",f.observation);el(b,"small",f.refs.join(" · "))}
+ for(const m of row.result.manual_sections||[])el(d,"p",m.id+" · "+m.section+" · "+m.text);
+ if(row.result.missing?.length)el(d,"p","Missing evidence · "+row.result.missing.join(", "));
+ if(row.result.approval_actions?.length){el(d,"h3","Proposed human review");el(d,"p",row.result.approval_actions.join(" · ").replaceAll("_"," "))}
+ }else el(d,"p","Processing state · "+row.state);
+ if(row.end)el(d,"small",new Date(row.end).toISOString().replace("T"," ").slice(0,16)+" UTC");
+}
+function render(){
+ const q=$("search").value.trim().toLowerCase();
+ const visible=data.filter(x=>(!$("hub").value||x.hub===$("hub").value)&&(!$("priority").value||(x.result?.priority||x.state)===$("priority").value)&&[x.id,x.vehicle,x.result?.cargo||x.cargo,x.report].join(" ").toLowerCase().includes(q));
+ const counts=[["Investigations",visible.length,"#70decd"],["Critical",visible.filter(x=>x.result?.priority==="critical").length,"#ff9b99"],["Urgent",visible.filter(x=>x.result?.priority==="urgent").length,"#ffd18b"],["Awaiting triage",visible.filter(x=>x.state==="queued").length,"#87afff"]];
+ $("cards").replaceChildren();counts.forEach(([name,value,color])=>{const card=el($("cards"),"div","","metric");card.style.setProperty("--color",color);el(card,"span",name);el(card,"strong",value)});
+ $("count").textContent=visible.length+" / "+data.length+" events";
+ const current=visible.find(x=>x.id===selected)||visible[0];selected=current?.id;
+ $("rows").replaceChildren();visible.forEach(x=>{const tr=el($("rows"),"tr","",x.id===selected?"selected":"");const btn=el(el(tr,"td",""),"button",x.id);btn.onclick=()=>{selected=x.id;for(const row of $("rows").children)row.classList.toggle("selected",row===tr);inspect(x)};el(tr,"td",x.hub);el(tr,"td",x.result?.cargo||x.cargo||"—");const p=x.result?.priority||x.state;el(tr,"td",p,p)});
+ inspect(current);
+}
+function sampleMode(){version++;data=sample;selected=sample[0].id;$("hub").value=$("priority").value=$("search").value="";$("mode").textContent="OFFLINE / SYNTHETIC DATA";$("subtitle").textContent="72 simulated investigations across six hubs and five cargo categories."; $("msg").textContent="";render()}
+$("live").onclick=async()=>{if(location.protocol==="file:"){ $("msg").textContent="Open http://localhost:8080/ on the running service to connect.";return}const request=++version;try{const res=await fetch("/events",{headers:{Authorization:"Bearer "+$("token").value.trim()}});if(!res.ok)throw Error("HTTP "+res.status);const payload=await res.json();if(request!==version)return;data=payload;$("mode").textContent="LIVE / AUTHENTICATED";$("subtitle").textContent="Latest investigations in your authorized fleet queue.";$("msg").textContent="Loaded "+data.length+" events.";render()}catch(e){if(request===version)$("msg").textContent="Connection failed · "+e.message}};
+$("demo").onclick=sampleMode;$("search").oninput=render;$("hub").onchange=render;$("priority").onchange=render;sampleMode();
+</script></html>
